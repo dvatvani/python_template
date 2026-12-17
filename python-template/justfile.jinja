@@ -1,36 +1,60 @@
-# Project tasks (in-situ commands; see https://just.systems/)
-
+set positional-arguments
 set shell := ["bash", "-euc"]
 
 [private]
 default:
-  @just --list
+    @just --list
 
-# Synchronize dependencies from lockfile
 sync:
     uv sync
 
-# Install dev dependencies and pre-commit hooks
 install: sync
     uv run pre-commit install
 
-# Run tests
-test: sync
-    uv run pytest -v
+{% raw -%}
+test *args:
+    uv run pytest "$@"
 
-# Run code quality tools.
+# Check tracked files without rewriting them
 check:
-    @echo "Checking uv lock file consistency with 'pyproject.toml'"
-    @uv lock --check
-    @echo "Linting, formatting and type-checking code"
-    @uv run pre-commit run --all-files --show-diff-on-failure
+    uv lock --check
+    uv run --locked ruff check
+    uv run --locked ruff format --check
+    uv run --locked ty check
+    uv run --locked pre-commit run --hook-stage manual --all-files
 
-# Bump the version, update CHANGELOG.md, then tag and push a release (args are passed to `cz bump`)
+fix:
+    uv run pre-commit run --all-files --show-diff-on-failure
+
+build:
+    uv build
+
+ci: check test build
+
+update:
+    uv lock --upgrade
+    just ci
+
+release-preview:
+    uv run --locked cz bump --dry-run --yes
+
+# Create a local release only
 release *args:
-    uv run cz bump {% raw %}{{args}}{% endraw %}
-    git push --follow-tags
+    @test -z "$(git status --porcelain)" || { echo "Commit or stash changes first"; exit 1; }
+    uv run --locked cz bump "$@"
 
-# Pull in the latest changes from the copier template and re-lock dependencies
+# Push the branch and its annotated release tags together
+publish:
+    git push --atomic --follow-tags
+
 update-template:
     uvx copier@latest update --defaults
     uv lock
+{% endraw -%}
+{% if project_type == 'analysis' %}
+notebook:
+    uv run marimo edit notebooks/exploration.py
+
+analyse:
+    uv run python notebooks/exploration.py
+{% endif -%}

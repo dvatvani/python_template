@@ -1,4 +1,4 @@
-from {{project_slug_underscore}}.example import hello
+from {{project_slug_underscore}}{% if project_type != "library" %}.example{% endif %} import hello
 
 
 def test_hello() -> None:

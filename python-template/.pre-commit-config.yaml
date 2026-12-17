@@ -8,7 +8,9 @@ repos:
       - id: check-toml
       - id: check-yaml
       - id: end-of-file-fixer
+        stages: [pre-commit]
       - id: trailing-whitespace
+        stages: [pre-commit]
 - repo: local
   hooks:
     - id: commitizen
@@ -16,24 +18,24 @@ repos:
       entry: uv run --quiet cz check --allow-abort --commit-msg-file
       language: system
       stages: [commit-msg]
-    - id: ruff-format
-      name: ruff-format
-      entry: uv run --quiet ruff format
-      language: system
-      types_or: [python, pyi, jupyter]
-      require_serial: true
-      stages: [pre-commit, pre-merge-commit, pre-push, manual]
     - id: ruff-lint
       name: ruff-lint
       entry: uv run --quiet ruff check --fix
       language: system
       types_or: [python, pyi, jupyter]
       require_serial: true
-      stages: [pre-commit, pre-merge-commit, pre-push, manual]
+      stages: [pre-commit, pre-merge-commit, pre-push]
+    - id: ruff-format
+      name: ruff-format
+      entry: uv run --quiet ruff format
+      language: system
+      types_or: [python, pyi, jupyter]
+      require_serial: true
+      stages: [pre-commit, pre-merge-commit, pre-push]
     - id: type-check
       name: type-check
       entry: uv run ty check
       language: system
       types_or: [python, pyi, jupyter]
-      require_serial: true
-      stages: [pre-commit, pre-merge-commit, pre-push, manual]
+      pass_filenames: false
+      stages: [pre-commit, pre-merge-commit, pre-push]
