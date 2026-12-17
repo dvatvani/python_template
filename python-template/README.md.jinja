@@ -1,75 +1,68 @@
 # {{project_slug}}
 
-[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/copier-org/copier)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![CI](https://github.com/{{github_username}}/{{project_slug}}/actions/workflows/ci.yaml/badge.svg)](https://github.com/{{github_username}}/{{project_slug}}/actions/workflows/ci.yaml)
 
-## Quickstart
+{{ project_description }}
 
-### 1. Install `uv`
+## Installation
 
-This project uses [uv](https://github.com/astral-sh/uv) as package manager.
-Installation instructions are [here](https://docs.astral.sh/uv/getting-started/installation/).
-It's recommended to install the latest version from [github releases](https://github.com/astral-sh/uv/releases).
+{% if project_type == 'library' -%}
+Requires Python {% if multi_python %}3.13 or later{% else %}{{python_version}}{% endif %}. Install from Git with [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
-
-Linux/MacOS (bash):
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+uv add git+https://github.com/{{github_username}}/{{project_slug}}.git
 ```
+{% elif project_type == 'cli' -%}
+Install with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python {{python_version}}.
 
-Windows (powershell):
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```bash
+uv tool install --python {{python_version}} git+https://github.com/{{github_username}}/{{project_slug}}.git
 ```
+{% else -%}
+Follow the development setup below to install Python {{python_version}} and the analysis group with marimo, Polars, DuckDB and seaborn.
+{% endif %}
+## Usage
 
-If you have already installed `uv`, please ensure you're using the latest version by running `uv self update`.
+{% if project_type == 'library' -%}
+```python
+from {{project_slug_underscore}} import hello
 
-### 2. Install [`just`](https://just.systems/)
+print(hello("World"))
+```
+{% elif project_type == 'cli' -%}
+```bash
+{{project_slug}} --name Alice
+```
+{% else -%}
+Use `just notebook` to edit the example interactively or `just analyse` to write group means to `outputs/summary.csv`. Both overwrite that file. Keep inputs in `data/raw/` and intermediate files in `data/processed/`. Git ignores local data and outputs.
+{% endif %}
+## Development
 
-`just` runs the project's tasks (see the `justfile`). Install it with your system package manager (e.g. `brew install just`) or via `uv`:
+### Setup
+
+Install Git, Bash (Git Bash on Windows) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The development environment uses Python {{python_version}}.
 
 ```bash
 uv tool install rust-just
-```
-
-### 3. Clone repository
-
-```bash
-git clone https://github.com/{{ github_username }}/{{project_slug}}
+git clone https://github.com/{{github_username}}/{{project_slug}}.git
 cd {{project_slug}}
-```
-
-### 4. Run initial setup
-
-```bash
 just install
 ```
 
-Congratulations! You're now ready to use your new project :sparkles:
-{%- if project_type == 'cli' %}
+Commit `uv.lock` to reproduce the environment. Use `just sync` to refresh it locally and `just update` to upgrade dependencies and run local CI. Dependabot checks dependencies, Actions and hooks weekly.
 
-### 5. Run the CLI
+### Testing and code quality
 
-```bash
-uv run {{project_slug}} --help
-```
-{%- endif %}
+- `just test` runs pytest with branch coverage. Pass options such as `just test -x`.
+- `just check` checks the lockfile, Ruff, ty and file validity without editing sources.
+- `just fix` runs the pre-commit hooks and applies fixes. Review changes and rerun after fixes.
+- `just build` creates the wheel and source distribution in `dist/`.
+- `just ci` runs checks, tests and builds. GitHub Actions runs on pull requests and pushes to main.
 
-## Justfile commands
+## Releasing
 
-Run tasks with `just <recipe>`. All commands are defined in-place in `justfile`.
+Use Conventional Commits. Run `just release-preview` to inspect the proposed changelog and version. From a clean tree, run `just release` to commit the bump and create an annotated tag locally. Review the result before running `just publish`, which pushes the branch and reachable annotated tags to Git. Package registry uploads are separate.
 
-- `install` — Run `sync` and install pre-commit hooks.
-- `check` — Check code format and lint with [ruff](https://github.com/astral-sh/ruff) and [ty](https://github.com/astral-sh/ty) for type checking.
-- `sync` — Synchronize dependencies with `uv sync`.
-- `test` — Run the test suite with pytest.
-- `release` — Bump the version, update `CHANGELOG.md` and tag the release with [Commitizen](https://commitizen-tools.github.io/commitizen/) based on the Conventional Commits since the last release, then push the commit and tag.
-- `update-template` — Pull in the latest changes from the copier template this project was generated from, then re-lock dependencies.
+## Updating the template
 
-## Continuous integration
-
-A GitHub Actions workflow (`.github/workflows/ci.yaml`) runs on every pull request update and on every push to `main`. It runs `just check` (the same pre-commit hooks as locally: ruff formatting and linting, ty type checking and file hygiene checks) and the test suite with pytest. It installs dependencies with `uv sync --locked`, so remember to commit `uv.lock`.
-
-## Dependency updates
-
-[Dependabot](https://docs.github.com/en/code-security/dependabot) (`.github/dependabot.yml`) checks weekly for updates to Python dependencies (`uv.lock`), GitHub Actions and pre-commit hooks, opening one grouped PR per ecosystem.
+Commit or stash local changes, then run `just update-template`. Resolve conflicts, rerun `uv lock` if needed, run `just ci` and commit the result. Keep `.copier-answers.yml` under version control.

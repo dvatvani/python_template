@@ -8,10 +8,11 @@ on:
 permissions:
   contents: read
 
+{% raw -%}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+{% endraw %}
 jobs:
   lint:
     name: Lint & type check
@@ -22,12 +23,20 @@ jobs:
       - uses: extractions/setup-just@v4
       - name: Install dependencies
         run: uv sync --locked
-      # Same checks as running `just check` locally (lockfile, pre-commit hooks)
+      - name: Build distributions
+        run: uv build
       - name: Lint, format & type check
         run: just check
 
   test:
     name: Tests
+{% if multi_python %}
+    strategy:
+      matrix:
+        python: ["3.13", "3.14", "{{ python_version }}"]
+    env:
+      {% raw %}UV_PYTHON: ${{ matrix.python }}{% endraw %}
+{% endif %}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

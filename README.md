@@ -4,11 +4,11 @@ A Copier template for bootstrapping modern Python projects with a reproducible w
 
 ## Why this template
 - Start fast with a clean `src/` layout and starter modules.
-- Generate either a library or a [Typer](https://typer.tiangolo.com/) command-line app with an installed entry point.
+- Generate a typed library, a [Typer](https://typer.tiangolo.com/) CLI or a data analysis project with a runnable marimo notebook.
 - Keep quality automated with linting, formatting, typing, and tests.
 - Use reproducible environments and lockfiles for reliable builds.
 - Get GitHub Actions CI and weekly Dependabot updates out of the box.
-- Cut releases with `just release`: Commitizen bumps the version, updates the changelog and tags the release.
+- Preview with `just release-preview`, commit and tag locally with `just release`, then push explicitly with `just publish`.
 
 ## Technology stack
 - [Copier](https://copier.readthedocs.io/) for project scaffolding and updateable generation.
@@ -21,6 +21,8 @@ A Copier template for bootstrapping modern Python projects with a reproducible w
 - `AGENTS.md.jinja` to generate a project-specific `AGENTS.md` during scaffolding and keep coding-agent instructions consistent across projects.
 
 ## Quick start
+
+You need Git and Bash (Git Bash on Windows). Development uses Python 3.15. New libraries default to Python 3.13 or later and run CI on 3.13, 3.14 and 3.15. Applications use 3.15. You can opt into an MIT licence during setup.
 
 ### 1. Install [`uv`](https://github.com/astral-sh/uv)
 
@@ -51,6 +53,7 @@ uvx copier copy https://github.com/dvatvani/python_template.git <desired_path>
 ### 4. Setup and first push
 
 ```bash
+cd <desired_path>
 git init --initial-branch=main
 just install
 git add .
@@ -64,6 +67,12 @@ If you don't use the [GitHub CLI](https://cli.github.com/), create the repositor
 git remote add origin <remote_repository_URL>
 git push --set-upstream origin main
 ```
+
+## Working in a generated project
+
+- Run `just check` to inspect files, `just fix` to apply fixes and `just test -x` to stop at the first failure.
+- Run `just ci` for checks, tests and packaging. Use `just update` to upgrade dependencies and run CI.
+- In analysis projects, run `just notebook` to edit the notebook or `just analyse` to write a sample CSV. The analysis dependency group is installed by default. Use `uv sync --no-group analysis` to omit it.
 
 ## Update an existing project
 1. Move inside your project and make sure that there are no local changes (in case you have local changes, commit or stash them).
@@ -81,8 +90,9 @@ The template has its own test suite (in `tests/`, using [pytest-copier](https://
 - contain the expected files and correctly derived names,
 - pass the same ruff / ty / pytest steps as the generated CI workflow,
 - pass `just install`, `just check` and `just test`,
-- build with `uv build`, and
-- can run `just update-template` cleanly.
+- build with `uv build`,
+- install and run built wheels in isolation, and
+- upgrade a customised project from the pre-release template while preserving its code, dependency, version and README edits.
 
 Requires [`uv`](https://docs.astral.sh/uv/) and [`just`](https://just.systems/). Run the suite with:
 
@@ -93,6 +103,10 @@ just test
 Lint the test suite itself with `just check`.
 
 Both run in CI (`.github/workflows/template-ci.yaml`) on every pull request and on pushes to `main`.
+
+## Versioning the template
+
+Use a full Git checkout for the migration test. Set the next semantic version with `uv version` followed by the version number, add a matching heading such as `## v1.0.0` to [the changelog](CHANGELOG.md), and commit the changes. Run `just tag-template` on a clean checkout to test and create an annotated local tag. Review the tag before pushing it explicitly. Copier uses release tags when available. To try an unreleased revision use `uvx copier copy --vcs-ref HEAD . <desired_path>`.
 
 ## Acknowledgements
 

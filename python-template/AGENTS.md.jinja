@@ -5,7 +5,7 @@ This is a Python package laid out with a `src/`-based import path and supporting
 {% if project_type == 'cli' -%}
 - `src/{{project_slug_underscore}}/` contains the package code. `src/{{project_slug_underscore}}/cli.py` defines the Typer app, installed as the `{{project_slug}}` command via `[project.scripts]` in `pyproject.toml`; run it with `uv run {{project_slug}}`.
 {% else -%}
-- `src/{{project_slug_underscore}}/` contains the package code (for example `src/{{project_slug_underscore}}/main.py`).
+- `src/{{project_slug_underscore}}/` contains the package code (for example `src/{{project_slug_underscore}}/example.py`).
 {% endif -%}
 - `tests/` holds the test suite collected by pytest.
 - `pyproject.toml` and `justfile` define tooling, dependencies, and tasks.
@@ -14,9 +14,14 @@ This is a Python package laid out with a `src/`-based import path and supporting
 Use `uv` for dependency management and to run tools. Run tasks with `just <recipe>`.
 - `just install` installs dev dependencies and pre-commit hooks.
 - `just sync` synchronizes dependencies.
-- `just check` verifies `uv.lock` is up to date, then runs ruff (format + lint) and `ty` via pre-commit.
-- `just test` runs `uv run pytest -v`.
-- `just release` bumps the version, updates `CHANGELOG.md`, tags and pushes a release with Commitizen (don't run it unless asked).
+{% if project_type == "analysis" -%}
+- `just notebook` opens marimo. `just analyse` writes `outputs/summary.csv`. Keep raw and processed data out of Git.
+{% endif -%}
+- `just check` verifies `uv.lock` is up to date, then runs Ruff, whole-project `ty` and read-only file checks.
+- `just test` forwards arguments to `uv run pytest`.
+- `just release` bumps the version, updates `CHANGELOG.md`, creates a local release tag with Commitizen (don't run it unless asked).
+- `just release-preview` previews changes. Only run `just publish` when explicitly asked to push the branch and tags.
+- `just fix` applies fixes. `just ci` checks, tests and builds the project. `just update` upgrades dependencies and runs CI.
 - `just update-template` pulls in the latest changes from the copier template (requires a clean working tree).
 
 Manage dependencies with `uv add <package>` (or `uv add --dev <package>` for tooling) rather than editing `pyproject.toml` by hand or using `pip`. Run tools with `uv run <tool>`.
@@ -60,4 +65,4 @@ Pytest is configured in `pyproject.toml` (strict mode, with branch coverage of t
 - Add screenshots for documentation or UI-facing changes when relevant.
 
 ## Documentation & Configuration Notes
-- Python `{{python_version}}` is required (pinned in `.python-version`); `uv` `>=0.13.17` is expected.
+- Use Python `{{python_version}}` for development (pinned in `.python-version`); `uv` `>=0.13.17` is expected.

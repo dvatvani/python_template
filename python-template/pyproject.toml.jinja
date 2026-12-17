@@ -1,12 +1,18 @@
 [project]
 name = "{{project_slug}}"
-description = "{{project_description}}"
+description = {{ project_description | to_json(ensure_ascii=false) | replace('\x7f', '\\u007f') }}
 readme = { file = "README.md", content-type = "text/markdown" }
-requires-python = "=={{python_version}}.*"
+requires-python = "{% if multi_python %}>=3.13{% else %}=={{python_version}}.*{% endif %}"
+{% if mit_license -%}
+license = "MIT"
+{% endif -%}
 dependencies = [{% if project_type == 'cli' %}"typer>=0.27.3"{% endif %}]
 version = "0.0.0"
 
 [dependency-groups]
+{% if project_type == 'analysis' -%}
+analysis = ["marimo", "polars", "duckdb", "seaborn"]
+{% endif -%}
 # Lower bounds only: exact versions are pinned in uv.lock (and bumped by Dependabot).
 dev = [
     "commitizen>=4.19.3",
@@ -18,6 +24,9 @@ dev = [
 ]
 
 [tool.uv]
+{% if project_type == 'analysis' -%}
+default-groups = ["dev", "analysis"]
+{% endif -%}
 required-version = ">=0.13.17"
 system-certs = true # Use the system certificate store
 
@@ -57,7 +66,7 @@ ignore = ["E501"]
 [tool.commitizen]
 version_provider = "uv"
 tag_format = "v$version"
-# Annotated tags are what `git push --follow-tags` (in `just release`) pushes
+# Annotated tags are what `git push --follow-tags` (in `just publish`) pushes
 annotated_tag = true
 # Stay on 0.x until you deliberately bump to 1.0.0 (`just release --increment MAJOR`)
 major_version_zero = true

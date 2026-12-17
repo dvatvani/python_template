@@ -7,11 +7,13 @@ package_name:
     validator: >-
         {% if not (package_name | regex_search('^[A-Za-z]([A-Za-z0-9 _-]*[A-Za-z0-9])?$')) %}
         Must start with a letter, end with a letter or digit, and contain only letters, digits, spaces, hyphens and underscores.
+        {% elif package_name.lower() in 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield tests'.split() %}
+        This name conflicts with Python syntax or the test package.
         {% endif %}
 
 project_slug:
     type: str
-    default: "{{ package_name.lower().replace(' ', '_').replace('_','-') }}"
+    default: "{{ package_name | lower | regex_replace('[-_ ]+', '-') }}"
     when: false
 
 project_slug_underscore:
@@ -24,8 +26,18 @@ project_type:
     help: What kind of project is this?
     choices:
         Library: library
+        Data analysis: analysis
         Command-line app (Typer): cli
     default: library
+
+# Preserve the original single-version policy when migrating existing projects.
+# Ask before project_description. At this point a description can only come
+# from a prior answers file or explicit copy data.
+multi_python:
+    type: bool
+    when: "{{ project_type == 'library' }}"
+    help: Support Python 3.13 and later?
+    default: "{{ project_type == 'library' and (project_description is undefined or 'project_description' in _copier_conf.data) }}"
 
 # Python version for generated projects. Not a question: bump it here and existing
 # projects pick it up on `just update-template`.
@@ -43,15 +55,33 @@ github_username:
     type: str
     help: GitHub username or organization name.
     default: dvatvani
+    validator: >-
+        {% if not (github_username | regex_search('^[a-zA-Z0-9](-?[a-zA-Z0-9])*$')) or github_username | length > 39 %}
+        Enter a GitHub account name with up to 39 letters, digits and single internal hyphens.
+        {% endif %}
+
+mit_license:
+    type: bool
+    help: Include an MIT licence?
+    default: false
+
+copyright_holder:
+    type: str
+    when: "{{ mit_license }}"
+    default: "{{ github_username }}"
+    help: Copyright holder for the MIT licence.
 
 _subdirectory: python-template
 
 _message_after_copy: |
     Your project "{{ project_slug }}" has been created successfully!
 
+    {% if project_slug_underscore in ['json', 'logging', 'typing', 'email', 'http', 'csv', 'asyncio', 'collections', 'random', 'io', 'os', 'sys', 'time', 'pathlib'] %}
+    Warning! This package name overlaps a Python standard library module. Consider renaming it.
+    {% endif %}
     1. Set up the local environment and make the first commit:
 
-        cd {{ _copier_conf.dst_path }}
+        cd {{ _copier_conf.dst_path | quote }}
         git init --initial-branch=main
         just install
         git add .
