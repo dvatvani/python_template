@@ -13,16 +13,16 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest-cov>=7.1.0",
     "pytest>=9.1.1",
-    "ruff>=0.17.3",
-    "ty>=0.0.92",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [tool.uv]
-required-version = ">=0.13.0"
+required-version = ">=0.13.17"
 system-certs = true # Use the system certificate store
 
 [build-system]
-requires = ["uv_build>=0.13.6,<0.14.0"]
+requires = ["uv_build>=0.13.17,<0.14.0"]
 build-backend = "uv_build"
 
 {% if project_type == 'cli' -%}
